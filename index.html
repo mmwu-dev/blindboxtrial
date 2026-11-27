@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2A冊第5章 代數分式與公式 — 魔法動物園盲盒挑戰（學生版）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 50%, #fdf2f8 100%);
+            min-height: 100vh;
+        }
+        .katex { font-size: 1.15em; }
+        @keyframes shakeBox {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-12deg) scale(1.06); }
+            30% { transform: rotate(12deg) scale(1.08); }
+            45% { transform: rotate(-10deg) scale(1.1); }
+            60% { transform: rotate(10deg) scale(1.12); }
+            75% { transform: rotate(-6deg) scale(1.08); }
+            90% { transform: rotate(6deg) scale(1.04); }
+        }
+        .animate-shake-box { animation: shakeBox 0.85s ease-in-out; }
+        @keyframes popReveal {
+            0% { transform: scale(0.3); opacity: 0; }
+            70% { transform: scale(1.12); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-reveal { animation: popReveal 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        .glow-SSR { box-shadow: 0 0 28px rgba(245, 158, 11, 0.85), 0 0 55px rgba(236, 72, 153, 0.5); border-color: #f59e0b; }
+        .glow-SR { box-shadow: 0 0 20px rgba(139, 92, 246, 0.65); border-color: #8b5cf6; }
+        .glow-R { box-shadow: 0 0 14px rgba(59, 130, 246, 0.45); border-color: #3b82f6; }
+        .option-btn { transition: all 0.18s ease; }
+        .option-btn:hover:not(:disabled) { transform: translateY(-2px); }
+    </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+    <header class="bg-white/90 backdrop-blur-md shadow-sm sticky top-0 z-30 border-b border-indigo-100">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <span class="text-2xl">🦊</span>
+                <div>
+                    <h1 class="font-black text-base sm:text-lg text-indigo-900 leading-tight">2A冊第5章 代數分式與公式</h1>
+                    <p class="text-xs text-slate-500">魔法動物園盲盒挑戰（每局隨機 10 題）</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div class="bg-amber-50 border border-amber-200 px-3 py-1 rounded-full flex items-center gap-1.5 text-sm font-bold text-amber-700">
+                    <span>🪙</span><span id="coinDisplay">0</span>
+                </div>
+                <div class="bg-purple-50 border border-purple-200 px-3 py-1 rounded-full flex items-center gap-1.5 text-sm font-bold text-purple-700">
+                    <span>🎟️</span><span id="tokenDisplay">0</span>
+                </div>
+                <div class="bg-rose-50 border border-rose-200 px-3 py-1 rounded-full flex items-center gap-1.5 text-sm font-bold text-rose-600">
+                    <span>🔥 連擊</span><span id="comboDisplay">0</span>
+                </div>
+                <button id="soundToggleBtn" onclick="toggleSound()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium" title="切換音效">🔊</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 pt-5">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <label class="text-xs font-bold text-slate-500">學生姓名／班別學號：</label>
+                <input type="text" id="studentNameInput" placeholder="例如：2A 陳大文 (05)" onchange="saveStudentName()"
+                       class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 w-48 sm:w-56">
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="switchTab('quiz')" id="tabQuizBtn" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm">📝 答題挑戰</button>
+                <button onclick="switchTab('gacha')" id="tabGachaBtn" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">🎁 盲盒抽卡</button>
+                <button onclick="switchTab('dex')" id="tabDexBtn" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">📖 動物圖鑑 (<span id="dexCountBadge">0</span>/12)</button>
+                <button onclick="exportStudentRecords()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100">📤 匯出紀錄</button>
+            </div>
+        </div>
+
+        <section id="sectionQuiz">
+            <div id="quizActiveCard" class="bg-white rounded-3xl shadow-md border border-indigo-100 p-5 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="progressText" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-sm font-extrabold">第 1 / 10 題</span>
+                        <span class="text-xs text-slate-400">題庫共 37 題・每局隨機抽取 10 題</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="speakCurrentQuestion()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold border border-sky-200 flex items-center gap-1">🗣️ 語音朗讀</button>
+                        <button onclick="confirmRestartRound()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">🔄 重新抽題</button>
+                    </div>
+                </div>
+
+                <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+                    <div id="progressBar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-full transition-all duration-300" style="width: 10%;"></div>
+                </div>
+
+                <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-5 sm:p-6 mb-6">
+                    <div id="questionText" class="text-lg sm:text-xl font-bold text-slate-800 leading-relaxed"></div>
+                </div>
+
+                <div id="optionsContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5"></div>
+
+                <div id="feedbackBox" class="hidden rounded-2xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div id="feedbackText" class="text-sm sm:text-base font-bold"></div>
+                    <button id="nextBtn" onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm self-end sm:self-auto">下一題 ➡️</button>
+                </div>
+            </div>
+
+            <div id="quizSummaryCard" class="hidden bg-white rounded-3xl shadow-lg border border-indigo-100 p-6 sm:p-10 text-center">
+                <div class="text-5xl mb-3">🏆</div>
+                <h2 class="text-2xl sm:text-3xl font-black text-indigo-950 mb-2">本局挑戰完成！</h2>
+                <p class="text-slate-500 text-sm mb-6">你的金幣、代幣與魔法動物園圖鑑已自動儲存！</p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl mx-auto mb-7">
+                    <div class="bg-indigo-50 rounded-2xl p-4 border border-indigo-100">
+                        <div class="text-xs text-indigo-600 font-bold mb-1">答對題數</div>
+                        <div id="sumScore" class="text-2xl font-black text-indigo-900">0 / 10</div>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
+                        <div class="text-xs text-emerald-600 font-bold mb-1">本局正確率</div>
+                        <div id="sumAccuracy" class="text-2xl font-black text-emerald-800">0%</div>
+                    </div>
+                    <div class="bg-amber-50 rounded-2xl p-4 border border-amber-100">
+                        <div class="text-xs text-amber-600 font-bold mb-1">本局獲得金幣</div>
+                        <div id="sumCoins" class="text-2xl font-black text-amber-700">+0</div>
+                    </div>
+                    <div class="bg-purple-50 rounded-2xl p-4 border border-purple-100">
+                        <div class="text-xs text-purple-600 font-bold mb-1">最高連擊</div>
+                        <div id="sumMaxCombo" class="text-2xl font-black text-purple-800">0</div>
+                    </div>
+                </div>
+
+                <div id="roundMistakesWrap" class="hidden text-left max-w-2xl mx-auto mb-7 bg-rose-50/70 border border-rose-200 rounded-2xl p-4">
+                    <h3 class="font-bold text-rose-800 text-sm mb-2">📌 本局錯題檢討：</h3>
+                    <ul id="roundMistakesList" class="space-y-2 text-sm text-slate-700"></ul>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="startNewRound()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-black text-base shadow-md">
+                        🔄 再玩一局（重新隨機抽題）
+                    </button>
+                    <button onclick="switchTab('gacha')" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-base shadow-md">
+                        🎁 前往抽盲盒
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section id="sectionGacha" class="hidden">
+            <div class="bg-white rounded-3xl shadow-md border border-purple-100 p-6 sm:p-8 text-center">
+                <h2 class="text-2xl font-black text-purple-950 mb-1">🎁 魔法動物園神秘盲盒</h2>
+                <p class="text-sm text-slate-500 mb-6">答題賺取金幣與連擊代幣，抽取 R / SR / SSR 稀有魔法夥伴！</p>
+
+                <div class="max-w-md mx-auto bg-gradient-to-b from-purple-50 to-indigo-50 rounded-3xl p-6 border-2 border-purple-200 mb-6">
+                    <div id="gachaBoxVisual" class="text-7xl sm:text-8xl my-4 select-none inline-block">🎁</div>
+                    <div id="gachaResultCard" class="hidden mt-3 bg-white rounded-2xl p-4 border-2 animate-pop-reveal">
+                        <span id="gachaRarityBadge" class="inline-block px-3 py-0.5 rounded-full text-xs font-black mb-2">SSR</span>
+                        <div id="gachaPetEmoji" class="text-6xl mb-2">🦄</div>
+                        <div id="gachaPetName" class="text-lg font-black text-slate-800">星光獨角獸</div>
+                        <div id="gachaPetDesc" class="text-xs text-slate-500 mt-1">精通所有代數分式約簡的傳說神獸！</div>
+                        <div id="gachaPetStar" class="text-sm font-bold text-amber-600 mt-2">⭐ 等級 Lv.1</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-4">
+                    <button onclick="pullGacha('coin')" class="px-6 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black shadow-md flex items-center gap-2">
+                        <span>🪙 100 金幣抽 1 次</span>
+                    </button>
+                    <button onclick="pullGacha('token')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-black shadow-md flex items-center gap-2">
+                        <span>🎟️ 1 連擊代幣抽高機率稀有盒</span>
+                    </button>
+                </div>
+                <p class="text-xs text-slate-400 mt-4">提示：每答對 1 題獲得 30 金幣；每達成 3 連擊額外獲得 1 張連擊代幣！</p>
+            </div>
+        </section>
+
+        <section id="sectionDex" class="hidden">
+            <div class="bg-white rounded-3xl shadow-md border border-slate-200 p-6 sm:p-8">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-slate-800">📖 魔法動物園夥伴圖鑑</h2>
+                        <p class="text-xs text-slate-500">重複抽中相同夥伴可提升星級！重玩測驗會完整保留你的圖鑑。</p>
+                    </div>
+                    <button onclick="resetAllSaveData()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold">🗑️ 清除全部存檔重置</button>
+                </div>
+                <div id="dexGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const QUIZ_ID = "hkdse_2a_ch5_algebraic_fractions";
+        const QUESTIONS_PER_ROUND = 10;
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbzoiWaqA1RcP6myJ51R5hVQsDmNl8nt63NbYDJEYasmO4V1-5N8CCn2IyUBQDusjdvu/exec";
+
+        const questions = [
+            { q: "化簡代數分式：$\\frac{8xy}{12x + 4xy}$", ans: "$\\frac{2y}{3+y}$", options: ["$\\frac{2y}{3+y}$", "$\\frac{2}{3+y}$", "$\\frac{2y}{3+4y}$", "$\\frac{8y}{12+y}$"] },
+            { q: "化簡代數分式：$\\frac{15ab - 5b^2}{5b}$", ans: "$3a - b$", options: ["$3a - b$", "$3a - 5b^2$", "$15ab - b$", "$3ab - b$"] },
+            { q: "化簡代數分式：$\\frac{14x + 7}{21x + 42x^2}$", ans: "$\\frac{1}{3x}$", options: ["$\\frac{1}{3x}$", "$\\frac{2}{3x}$", "$\\frac{1}{3x^2}$", "$\\frac{7}{21x}$"] },
+            { q: "化簡代數分式：$\\frac{pq - 3q^2}{3pq^2 - p^2q}$", ans: "$-\\frac{q}{p}$", options: ["$-\\frac{q}{p}$", "$\\frac{q}{p}$", "$-\\frac{p}{q}$", "$\\frac{1}{pq}$"] },
+            { q: "化簡代數分式：$\\frac{4x + 4y}{x(x + y) - 7(x + y)}$", ans: "$\\frac{4}{x - 7}$", options: ["$\\frac{4}{x - 7}$", "$\\frac{4}{x + 7}$", "$\\frac{4(x+y)}{x - 7}$", "$\\frac{1}{x - 7}$"] },
+            { q: "化簡代數分式：$\\frac{m(m - n) + 5n(m - n)}{3m + 15n}$", ans: "$\\frac{m - n}{3}$", options: ["$\\frac{m - n}{3}$", "$\\frac{m + n}{3}$", "$\\frac{m - n}{3(m+5n)}$", "$3(m - n)$"] },
+            { q: "化簡代數分式：$\\frac{1 + y}{y^2 + 2y + 1}$", ans: "$\\frac{1}{y + 1}$", options: ["$\\frac{1}{y + 1}$", "$y + 1$", "$\\frac{1}{2y + 1}$", "$\\frac{1}{y^2 + 1}$"] },
+            { q: "化簡代數分式：$\\frac{b - 5}{25 - b^2}$", ans: "$-\\frac{1}{b + 5}$", options: ["$-\\frac{1}{b + 5}$", "$\\frac{1}{b + 5}$", "$\\frac{1}{5 - b}$", "$-\\frac{1}{b - 5}$"] },
+            { q: "化簡代數式：$\\left(\\frac{x^2}{y}\\right)\\left(\\frac{y}{3x}\\right)$", ans: "$\\frac{x}{3}$", options: ["$\\frac{x}{3}$", "$\\frac{x^2}{3}$", "$\\frac{3}{x}$", "$\\frac{xy}{3}$"] },
+            { q: "化簡代數式：$\\frac{7b}{8ac} \\div \\frac{14b^2}{4a^3}$", ans: "$\\frac{a^2}{2bc}$", options: ["$\\frac{a^2}{2bc}$", "$\\frac{2bc}{a^2}$", "$\\frac{a^2b}{2c}$", "$\\frac{49b^3}{32a^4c}$"] },
+            { q: "化簡代數式：$\\frac{y^3}{4(y + 2)} \\times \\frac{8(y + 2)}{y^7}$", ans: "$\\frac{2}{y^4}$", options: ["$\\frac{2}{y^4}$", "$2y^4$", "$\\frac{1}{2y^4}$", "$\\frac{2}{y^{10}}$"] },
+            { q: "化簡代數式：$\\frac{-3(x + 1)^3}{(x - 4)^2} \\div \\frac{(x + 1)^4}{6(x - 4)}$", ans: "$-\\frac{18}{(x + 1)(x - 4)}$", options: ["$-\\frac{18}{(x + 1)(x - 4)}$", "$\\frac{18}{(x + 1)(x - 4)}$", "$-\\frac{1}{2(x + 1)(x - 4)}$", "$-\\frac{18(x + 1)}{x - 4}$"] },
+            { q: "化簡代數式：$\\frac{5y}{x} \\times \\frac{x^2}{4y^2} \\div \\frac{15x}{8y^3}$", ans: "$\\frac{2y^2}{3}$", options: ["$\\frac{2y^2}{3}$", "$\\frac{3}{2y^2}$", "$\\frac{2}{3y^2}$", "$\\frac{75x^2}{32y^4}$"] },
+            { q: "化簡代數式：$\\frac{4b}{-9a} \\div \\frac{b^2}{3c} \\div \\frac{-c^3}{6a}$", ans: "$\\frac{8}{bc^2}$", options: ["$\\frac{8}{bc^2}$", "$-\\frac{8}{bc^2}$", "$\\frac{8c^2}{b}$", "$\\frac{2}{9bc^2}$"] },
+            { q: "化簡代數式：$\\frac{1}{3x} + \\frac{4}{9x}$", ans: "$\\frac{7}{9x}$", options: ["$\\frac{7}{9x}$", "$\\frac{5}{12x}$", "$\\frac{5}{9x}$", "$\\frac{7}{3x}$"] },
+            { q: "化簡代數式：$\\frac{3}{4y} - \\frac{5}{16y}$", ans: "$\\frac{7}{16y}$", options: ["$\\frac{7}{16y}$", "$-\\frac{2}{12y}$", "$\\frac{1}{8y}$", "$\\frac{17}{16y}$"] },
+            { q: "化簡代數式：$\\frac{2}{3a} + \\frac{1}{4a}$", ans: "$\\frac{11}{12a}$", options: ["$\\frac{11}{12a}$", "$\\frac{3}{7a}$", "$\\frac{3}{12a}$", "$\\frac{5}{12a}$"] },
+            { q: "化簡代數式：$\\frac{4}{5b} - \\frac{2}{3b}$", ans: "$\\frac{2}{15b}$", options: ["$\\frac{2}{15b}$", "$\\frac{2}{2b}$", "$\\frac{22}{15b}$", "$-\\frac{2}{15b}$"] },
+            { q: "化簡代數式：$\\frac{5}{8m} + \\frac{1}{12m}$", ans: "$\\frac{17}{24m}$", options: ["$\\frac{17}{24m}$", "$\\frac{6}{20m}$", "$\\frac{7}{24m}$", "$\\frac{13}{24m}$"] },
+            { q: "化簡代數式：$\\frac{5}{6n} - \\frac{7}{15n}$", ans: "$\\frac{11}{30n}$", options: ["$\\frac{11}{30n}$", "$-\\frac{2}{9n}$", "$\\frac{39}{30n}$", "$\\frac{1}{10n}$"] },
+            { q: "化簡代數式：$\\frac{1}{4(x + 2)} + \\frac{5}{12(x + 2)}$", ans: "$\\frac{2}{3(x + 2)}$", options: ["$\\frac{2}{3(x + 2)}$", "$\\frac{6}{16(x + 2)}$", "$\\frac{1}{2(x + 2)}$", "$\\frac{8}{3(x + 2)}$"] },
+            { q: "化簡代數式：$\\frac{1}{3(x - 5)} - \\frac{3}{4(x - 5)}$", ans: "$-\\frac{5}{12(x - 5)}$", options: ["$-\\frac{5}{12(x - 5)}$", "$\\frac{5}{12(x - 5)}$", "$-\\frac{2}{x - 5}$", "$\\frac{13}{12(x - 5)}$"] },
+            { q: "化簡代數式：$\\frac{3}{7 - m} + \\frac{5}{m - 7}$", ans: "$\\frac{2}{m - 7}$", options: ["$\\frac{2}{m - 7}$", "$\\frac{8}{m - 7}$", "$\\frac{8}{7 - m}$", "$-\\frac{8}{m - 7}$"] },
+            { q: "化簡代數式：$\\frac{-6}{m - 5} - \\frac{3m}{5 - m}$", ans: "$\\frac{3m - 6}{m - 5}$", options: ["$\\frac{3m - 6}{m - 5}$", "$\\frac{-6 - 3m}{m - 5}$", "$\\frac{3m + 6}{m - 5}$", "$3$"] },
+            { q: "化簡代數式：$\\frac{2}{5(2m - n)} - \\frac{1}{10(n - 2m)}$", ans: "$\\frac{1}{2(2m - n)}$", options: ["$\\frac{1}{2(2m - n)}$", "$\\frac{3}{10(2m - n)}$", "$\\frac{1}{5(2m - n)}$", "$-\\frac{1}{2(2m - n)}$"] },
+            { q: "化簡代數式：$\\frac{x}{3(x - 3y)} + \\frac{y}{3y - x}$", ans: "$\\frac{1}{3}$", options: ["$\\frac{1}{3}$", "$\\frac{x + y}{3(x - 3y)}$", "$\\frac{x - y}{3(x - 3y)}$", "$-\\frac{1}{3}$"] },
+            { q: "考慮公式 $B = 4(6 - 2r)$。若 $r = 4$，求 $B$ 的值。", ans: "$-8$", options: ["$-8$", "$8$", "$-2$", "$16$"] },
+            { q: "考慮公式 $Q = \\frac{3a + 4b}{c^2}$。若 $a = 8$ 及 $b = c = 3$，求 $Q$ 的值。", ans: "$4$", options: ["$4$", "$12$", "$6$", "$\\frac{36}{6}$"] },
+            { q: "令 $x$ 成為公式 $y = \\frac{x - 3}{4}$ 的主項。", ans: "$x = 4y + 3$", options: ["$x = 4y + 3$", "$x = 4y - 3$", "$x = \\frac{y + 3}{4}$", "$x = 4(y + 3)$"] },
+            { q: "令 $x$ 成為公式 $\\frac{y + 2}{5} = \\frac{x - 1}{3}$ 的主項。", ans: "$x = \\frac{3y + 11}{5}$", options: ["$x = \\frac{3y + 11}{5}$", "$x = \\frac{3y + 1}{5}$", "$x = \\frac{3y + 7}{5}$", "$x = \\frac{5y + 11}{3}$"] },
+            { q: "令 $y$ 成為公式 $k = \\frac{3x}{y} + 2$ 的主項。", ans: "$y = \\frac{3x}{k - 2}$", options: ["$y = \\frac{3x}{k - 2}$", "$y = \\frac{3x}{k + 2}$", "$y = 3x(k - 2)$", "$y = \\frac{k - 2}{3x}$"] },
+            { q: "在公式 $T = a + (n - 1)d$ 中，若 $a = 8$、$n = 13$ 及 $T = -28$，求 $d$ 的值。", ans: "$-3$", options: ["$-3$", "$3$", "$-\\frac{5}{3}$", "$-4$"] },
+            { q: "令 $m$ 成為公式 $mx = 4(m + c)$ 的主項。", ans: "$m = \\frac{4c}{x - 4}$", options: ["$m = \\frac{4c}{x - 4}$", "$m = \\frac{4c}{4 - x}$", "$m = \\frac{c}{x - 4}$", "$m = \\frac{4c}{x + 4}$"] },
+            { q: "考慮公式 $\\frac{3a + b}{4} = b - 2$。若 $b$ 的值增加 $4$，則 $a$ 的值會有甚麼變化？", ans: "增加 $4$", options: ["增加 $4$", "減少 $4$", "增加 $3$", "增加 $12$"] },
+            { q: "某五角柱體的體積 $V\\text{ cm}^3$ 可由公式 $V = \\frac{5wlh}{2}$ 求得。若 $w = 4$、$l = 3$ 及 $V = 150$，求 $h$ 的值。", ans: "$5$", options: ["$5$", "$2.5$", "$10$", "$25$"] },
+            { q: "每月 10 GB 的流動電話數據費用 $\\$C$ 可由公式 $C = 168 + 25x$ 求得（$x\\text{ GB}$ 為額外數據）。若志明本月需付 $\\$293$，他多用了多少數據？", ans: "$5\\text{ GB}$", options: ["$5\\text{ GB}$", "$4\\text{ GB}$", "$6\\text{ GB}$", "$15\\text{ GB}$"] },
+            { q: "水管注水時間 $t$ 分鐘與水量 $V\\text{ m}^3$ 的公式為 $t = \\frac{150V}{r^2}$。利用半徑 $r = 3\\text{ cm}$ 的水管注水 $120$ 分鐘，注水量是多少？", ans: "$7.2\\text{ m}^3$", options: ["$7.2\\text{ m}^3$", "$2.4\\text{ m}^3$", "$11.25\\text{ m}^3$", "$72\\text{ m}^3$"] }
+        ];
+
+        const PET_POOL = [
+            { id: "p1", name: "約分小狐狸", emoji: "🦊", rarity: "R", desc: "最擅長找出分子與分母的公因式！" },
+            { id: "p2", name: "通分小企鵝", emoji: "🐧", rarity: "R", desc: "加減法前總會乖乖找最低公倍數。" },
+            { id: "p3", name: "括號小刺蝟", emoji: "🦔", rarity: "R", desc: "提醒你負號拆括號時千萬別忘記變號！" },
+            { id: "p4", name: "代入小柴犬", emoji: "🐕", rarity: "R", desc: "把數值代入公式時精準無比。" },
+            { id: "p5", name: "移項小貓頭鷹", emoji: "🦉", rarity: "R", desc: "在等號兩邊穿梭自如的夜行學者。" },
+            { id: "p6", name: "倒數小海豚", emoji: "🐬", rarity: "SR", desc: "遇到代數分式除法就華麗翻轉倒數！" },
+            { id: "p7", name: "主項變換白虎", emoji: "🐯", rarity: "SR", desc: "不管主項藏在哪裡都能一舉抽出來。" },
+            { id: "p8", name: "恆等式飛馬", emoji: "🪽", rarity: "SR", desc: "一眼看穿平方差與完全平方公式。" },
+            { id: "p9", name: "分式大魔導獅", emoji: "🦁", rarity: "SR", desc: "多項式乘除連環約簡的王者。" },
+            { id: "p10", name: "星光獨角獸", emoji: "🦄", rarity: "SSR", desc: "傳說級神獸，代數分式滿分守護神！" },
+            { id: "p11", name: "時空九尾靈狐", emoji: "🐺", rarity: "SSR", desc: "掌握所有公式變換奧義的幻獸。" },
+            { id: "p12", name: "黃金創世神龍", emoji: "🐉", rarity: "SSR", desc: "數學殿堂最高榮耀，象徵完美連擊！" }
+        ];
+
+        const STATE_KEY = `quiz_state_${QUIZ_ID}`;
+        const RECORDS_KEY = `quiz_records_${QUIZ_ID}`;
+
+        let playerState = { studentName: "", coins: 0, tokens: 0, inventory: {}, soundEnabled: true };
+        let currentRoundQuestions = [], currentIndex = 0, roundCorrect = 0, roundCoinsEarned = 0, combo = 0, maxCombo = 0, answeredCurrent = false, roundMistakes = [];
+
+        window.addEventListener("DOMContentLoaded", () => {
+            loadPlayerState();
+            updateTopStatsUI();
+            renderDex();
+            startNewRound();
+        });
+
+        function loadPlayerState() {
+            try {
+                const raw = localStorage.getItem(STATE_KEY);
+                if (raw) playerState = { ...playerState, ...JSON.parse(raw) };
+            } catch (e) {}
+            document.getElementById("studentNameInput").value = playerState.studentName || "";
+            document.getElementById("soundToggleBtn").textContent = playerState.soundEnabled ? "🔊" : "🔇";
+        }
+
+        function savePlayerState() {
+            localStorage.setItem(STATE_KEY, JSON.stringify(playerState));
+            updateTopStatsUI();
+        }
+
+        function saveStudentName() {
+            playerState.studentName = document.getElementById("studentNameInput").value.trim();
+            savePlayerState();
+        }
+
+        function updateTopStatsUI() {
+            document.getElementById("coinDisplay").textContent = playerState.coins;
+            document.getElementById("tokenDisplay").textContent = playerState.tokens;
+            document.getElementById("comboDisplay").textContent = combo;
+            document.getElementById("dexCountBadge").textContent = Object.keys(playerState.inventory).length;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startNewRound() {
+            const indexedQuestions = questions.map((item, idx) => ({ ...item, originalIndex: idx }));
+            const shuffled = shuffleArray(indexedQuestions);
+            const count = Math.min(QUESTIONS_PER_ROUND, shuffled.length);
+
+            currentRoundQuestions = shuffled.slice(0, count).map(qItem => ({
+                ...qItem,
+                shuffledOptions: shuffleArray(qItem.options)
+            }));
+
+            currentIndex = 0; roundCorrect = 0; roundCoinsEarned = 0; combo = 0; maxCombo = 0; answeredCurrent = false; roundMistakes = [];
+            document.getElementById("quizSummaryCard").classList.add("hidden");
+            document.getElementById("quizActiveCard").classList.remove("hidden");
+            updateTopStatsUI();
+            renderQuestion();
+        }
+
+        function confirmRestartRound() {
+            if (confirm("確定要放棄目前進度並重新隨機抽取 10 題嗎？（已獲得的金幣與圖鑑會保留）")) startNewRound();
+        }
+
+        function renderMath(el) {
+            if (window.renderMathInElement) {
+                renderMathInElement(el, {
+                    delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function renderQuestion() {
+            answeredCurrent = false;
+            const total = currentRoundQuestions.length;
+            const item = currentRoundQuestions[currentIndex];
+            document.getElementById("progressText").textContent = `第 ${currentIndex + 1} / ${total} 題`;
+            document.getElementById("progressBar").style.width = `${((currentIndex + 1) / total) * 100}%`;
+
+            const qEl = document.getElementById("questionText");
+            qEl.innerHTML = item.q;
+            renderMath(qEl);
+
+            const optContainer = document.getElementById("optionsContainer");
+            optContainer.innerHTML = "";
+            const labels = ["A", "B", "C", "D"];
+
+            item.shuffledOptions.forEach((optText, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn text-left p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/50 flex items-center gap-3 shadow-sm";
+                btn.dataset.value = optText;
+                btn.innerHTML = `<span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-800 font-black flex items-center justify-center shrink-0">${labels[idx]}</span><span class="opt-label text-base sm:text-lg font-bold text-slate-800">${optText}</span>`;
+                btn.onclick = () => handleAnswer(optText, btn);
+                optContainer.appendChild(btn);
+                renderMath(btn);
+            });
+            document.getElementById("feedbackBox").classList.add("hidden");
+        }
+
+        function handleAnswer(selectedOpt, clickedBtn) {
+            if (answeredCurrent) return;
+            answeredCurrent = true;
+            const item = currentRoundQuestions[currentIndex];
+            const isCorrect = (selectedOpt === item.ans);
+
+            document.querySelectorAll("#optionsContainer button").forEach(btn => {
+                btn.disabled = true;
+                const val = btn.dataset.value;
+                if (val === item.ans) {
+                    btn.classList.remove("border-slate-200", "bg-white");
+                    btn.classList.add("border-emerald-500", "bg-emerald-50", "text-emerald-900");
+                } else if (btn === clickedBtn && !isCorrect) {
+                    btn.classList.remove("border-slate-200", "bg-white");
+                    btn.classList.add("border-rose-500", "bg-rose-50", "text-rose-900");
+                } else {
+                    btn.classList.add("opacity-60");
+                }
+            });
+
+            const fbBox = document.getElementById("feedbackBox");
+            const fbText = document.getElementById("feedbackText");
+            fbBox.classList.remove("hidden", "bg-emerald-100", "text-emerald-900", "bg-rose-100", "text-rose-900");
+
+            if (isCorrect) {
+                roundCorrect++; combo++;
+                if (combo > maxCombo) maxCombo = combo;
+                let earned = 30, bonusMsg = "";
+                if (combo % 3 === 0) {
+                    playerState.tokens += 1;
+                    bonusMsg = ` 🔥 達成 ${combo} 連擊！額外獲得 1 張連擊代幣 🎟️！`;
+                }
+                playerState.coins += earned;
+                roundCoinsEarned += earned;
+                savePlayerState();
+                playSound("correct");
+                fbBox.classList.add("bg-emerald-100", "text-emerald-900");
+                fbText.innerHTML = `✅ 答對了！獲得 +${earned} 金幣 🪙${bonusMsg}`;
+            } else {
+                combo = 0;
+                updateTopStatsUI();
+                roundMistakes.push({ q: item.q, yourAns: selectedOpt, correctAns: item.ans });
+                playSound("wrong");
+                fbBox.classList.add("bg-rose-100", "text-rose-900");
+                fbText.innerHTML = `❌ 答錯了！正確答案是：${item.ans}`;
+                renderMath(fbText);
+            }
+
+            document.getElementById("nextBtn").textContent = (currentIndex === currentRoundQuestions.length - 1) ? "查看本局結算 🏁" : "下一題 ➡️";
+
+            appendRecord({
+                timestamp: new Date().toISOString(),
+                studentName: playerState.studentName || "未署名學生",
+                questionIndex: item.originalIndex,
+                questionText: item.q,
+                selectedAnswer: selectedOpt,
+                correctAnswer: item.ans,
+                isCorrect: isCorrect
+            });
+        }
+
+        function nextQuestion() {
+            if (currentIndex < currentRoundQuestions.length - 1) {
+                currentIndex++; renderQuestion();
+            } else {
+                showRoundSummary();
+            }
+        }
+
+        function showRoundSummary() {
+            document.getElementById("quizActiveCard").classList.add("hidden");
+            document.getElementById("quizSummaryCard").classList.remove("hidden");
+            const total = currentRoundQuestions.length;
+            document.getElementById("sumScore").textContent = `${roundCorrect} / ${total}`;
+            document.getElementById("sumAccuracy").textContent = `${Math.round((roundCorrect / total) * 100)}%`;
+            document.getElementById("sumCoins").textContent = `+${roundCoinsEarned}`;
+            document.getElementById("sumMaxCombo").textContent = maxCombo;
+
+            const mistakesWrap = document.getElementById("roundMistakesWrap");
+            const mistakesList = document.getElementById("roundMistakesList");
+            if (roundMistakes.length > 0) {
+                mistakesWrap.classList.remove("hidden");
+                mistakesList.innerHTML = roundMistakes.map(m => `<li class="p-2.5 bg-white rounded-xl border border-rose-100"><div class="font-bold text-slate-800 mb-1">${m.q}</div><div class="text-xs">你的選擇：<span class="text-rose-600 font-bold">${m.yourAns}</span> ｜ 正確答案：<span class="text-emerald-600 font-bold">${m.correctAns}</span></div></li>`).join("");
+                renderMath(mistakesList);
+            } else {
+                mistakesWrap.classList.add("hidden");
+            }
+            playSound("finish");
+        }
+
+        function appendRecord(record) {
+            try {
+                const existing = JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]");
+                existing.push(record);
+                localStorage.setItem(RECORDS_KEY, JSON.stringify(existing));
+            } catch (e) {}
+            if (GAS_URL) {
+                fetch(GAS_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ quizId: QUIZ_ID, ...record }) }).catch(() => {});
+            }
+        }
+
+        function exportStudentRecords() {
+            const records = JSON.parse(localStorage.getItem(RECORDS_KEY) || "[]");
+            if (records.length === 0) { alert("目前尚未有答題紀錄可匯出喔！請先完成幾題測驗。"); return; }
+            const payload = { quizId: QUIZ_ID, exportedAt: new Date().toISOString(), studentName: playerState.studentName || "未署名學生", records };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const safeName = (playerState.studentName || "student").replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, "_");
+            a.href = url; a.download = `${QUIZ_ID}_${safeName}_records.json`; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        let isPulling = false;
+        function pullGacha(mode) {
+            if (isPulling) return;
+            if (mode === "coin") {
+                if (playerState.coins < 100) { alert("金幣不足 100 枚！快去答題賺取金幣吧 🪙"); return; }
+                playerState.coins -= 100;
+            } else {
+                if (playerState.tokens < 1) { alert("連擊代幣不足 1 張！連續答對 3 題即可獲得代幣 🎟️"); return; }
+                playerState.tokens -= 1;
+            }
+            savePlayerState();
+            isPulling = true;
+            const boxEl = document.getElementById("gachaBoxVisual");
+            const cardEl = document.getElementById("gachaResultCard");
+            cardEl.classList.add("hidden");
+            boxEl.textContent = "🎁";
+            boxEl.classList.remove("animate-shake-box");
+            void boxEl.offsetWidth;
+            boxEl.classList.add("animate-shake-box");
+            playSound("shake");
+
+            setTimeout(() => {
+                const roll = Math.random();
+                const targetRarity = mode === "token" ? (roll < 0.35 ? "SSR" : (roll < 0.85 ? "SR" : "R")) : (roll < 0.12 ? "SSR" : (roll < 0.45 ? "SR" : "R"));
+                const candidates = PET_POOL.filter(p => p.rarity === targetRarity);
+                const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+
+                playerState.inventory[chosen.id] = (playerState.inventory[chosen.id] || 0) + 1;
+                const level = playerState.inventory[chosen.id];
+                savePlayerState(); renderDex();
+
+                boxEl.textContent = "✨";
+                cardEl.className = `mt-3 bg-white rounded-2xl p-5 border-2 animate-pop-reveal glow-${chosen.rarity}`;
+                const badge = document.getElementById("gachaRarityBadge");
+                badge.textContent = chosen.rarity;
+                badge.className = `inline-block px-3 py-0.5 rounded-full text-xs font-black mb-2 ${chosen.rarity === "SSR" ? "bg-amber-100 text-amber-800" : chosen.rarity === "SR" ? "bg-purple-100 text-purple-800" : "bg-blue-100 text-blue-800"}`;
+
+                document.getElementById("gachaPetEmoji").textContent = chosen.emoji;
+                document.getElementById("gachaPetName").textContent = chosen.name;
+                document.getElementById("gachaPetDesc").textContent = chosen.desc;
+                document.getElementById("gachaPetStar").textContent = `⭐ 夥伴等級 Lv.${level}（已擁有 ${level} 隻）`;
+                playSound(chosen.rarity === "SSR" ? "ssr" : "reveal");
+                isPulling = false;
+            }, 880);
+        }
+
+        function renderDex() {
+            document.getElementById("dexGrid").innerHTML = PET_POOL.map(pet => {
+                const count = playerState.inventory[pet.id] || 0;
+                const unlocked = count > 0;
+                return `<div class="rounded-2xl p-4 border text-center transition ${unlocked ? "bg-white border-indigo-200 shadow-sm" : "bg-slate-100/80 border-slate-200 opacity-60"}"><div class="text-xs font-black mb-1 ${pet.rarity === "SSR" ? "text-amber-600" : pet.rarity === "SR" ? "text-purple-600" : "text-blue-600"}">${pet.rarity}</div><div class="text-4xl my-2">${unlocked ? pet.emoji : "❓"}</div><div class="font-bold text-sm text-slate-800">${unlocked ? pet.name : "尚未解鎖"}</div><div class="text-xs text-slate-500 mt-1">${unlocked ? `Lv.${count}` : "抽取盲盒解鎖"}</div></div>`;
+            }).join("");
+        }
+
+        function resetAllSaveData() {
+            if (confirm("⚠️ 確定要清除所有金幣、代幣、動物圖鑑及本機答題紀錄嗎？此動作無法復原！")) {
+                localStorage.removeItem(STATE_KEY); localStorage.removeItem(RECORDS_KEY);
+                playerState = { studentName: "", coins: 0, tokens: 0, inventory: {}, soundEnabled: true };
+                document.getElementById("studentNameInput").value = "";
+                updateTopStatsUI(); renderDex(); startNewRound();
+            }
+        }
+
+        function switchTab(tab) {
+            document.getElementById("sectionQuiz").classList.toggle("hidden", tab !== "quiz");
+            document.getElementById("sectionGacha").classList.toggle("hidden", tab !== "gacha");
+            document.getElementById("sectionDex").classList.toggle("hidden", tab !== "dex");
+            const activeCls = "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white shadow-sm";
+            const inactiveCls = "px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200";
+            document.getElementById("tabQuizBtn").className = tab === "quiz" ? activeCls : inactiveCls;
+            document.getElementById("tabGachaBtn").className = tab === "gacha" ? activeCls : inactiveCls;
+            document.getElementById("tabDexBtn").className = tab === "dex" ? activeCls : inactiveCls;
+        }
+
+        function speakCurrentQuestion() {
+            if (!("speechSynthesis" in window)) { alert("你的瀏覽器不支援語音朗讀功能。"); return; }
+            window.speechSynthesis.cancel();
+            const cleanText = currentRoundQuestions[currentIndex].q
+                .replace(/\$/g, "")
+                .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, "$2 分之 $1")
+                .replace(/\\div/g, " 除以 ").replace(/\\times/g, " 乘以 ")
+                .replace(/\^2/g, " 的二次方 ").replace(/\^3/g, " 的三次方 ")
+                .replace(/\\text\{([^}]+)\}/g, "$1");
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.lang = "zh-HK"; utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function toggleSound() {
+            playerState.soundEnabled = !playerState.soundEnabled;
+            document.getElementById("soundToggleBtn").textContent = playerState.soundEnabled ? "🔊" : "🔇";
+            savePlayerState();
+        }
+
+        async function playSound(type) {
+            if (!playerState.soundEnabled || typeof Tone === "undefined") return;
+            try {
+                if (Tone.context.state !== "running") await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+                const now = Tone.now();
+                if (type === "correct") synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                else if (type === "wrong") synth.triggerAttackRelease(["A3", "Eb3"], "8n", now);
+                else if (type === "shake") { synth.triggerAttackRelease("G4", "32n", now); synth.triggerAttackRelease("A4", "32n", now + 0.15); synth.triggerAttackRelease("B4", "32n", now + 0.3); }
+                else if (type === "ssr") synth.triggerAttackRelease(["C5", "E5", "G5", "B5", "C6"], "8n", now);
+                else if (type === "reveal" || type === "finish") synth.triggerAttackRelease(["E5", "G5", "C6"], "8n", now);
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
